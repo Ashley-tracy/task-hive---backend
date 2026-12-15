@@ -1,5 +1,3 @@
-# app/routers/tasks.py
-# Task CRUD, search/filter, and stats. Every route needs a valid token.
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -10,16 +8,6 @@ from app.models.task import Task
 from app.schemas.task import TaskCreate, TaskUpdate, TaskOut, TaskStats
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
-
-
-def find_owned_task(task_id: int, user: User, db: Session) -> Task:
-    """Load a task and check that the current user owns it."""
-    task = db.query(Task).filter(Task.id == task_id).first()
-    if not task:
-        raise HTTPException(404, "Task not found")
-    if task.created_by != user.id:
-        raise HTTPException(403, "Not your task")
-    return task
 
 
 @router.post("", response_model=TaskOut, status_code=201)
@@ -44,10 +32,9 @@ def create_task(
 
 @router.get("", response_model=list[TaskOut])
 def list_tasks(
-    # Query params filter the list. "search" matches the title, any case.
-    status: str | None = Query(None),
-    priority: str | None = Query(None),
-    search: str | None = Query(None),
+    status: str | None = Query(None, description="Filter by status: active | completed"),
+    search: str | None = Query(None, description="Search in title and description"),
+    priority: str | None = Query(None, description="Filter by priority"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -57,7 +44,8 @@ def list_tasks(
     if priority:
         q = q.filter(Task.priority == priority)
     if search:
-        q = q.filter(Task.title.ilike(f"%{search}%"))
+        pattern = f"%{search}%"
+        q = q.filter(Task.title.ilike(pattern) | Task.description.ilike(pattern))
     return q.order_by(Task.created_at.desc()).all()
 
 
@@ -66,21 +54,18 @@ def task_stats(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    base = db.query(Task).filter(Task.created_by == current_user.id)
-    total = base.count()
-    by_status = dict(
-        db.query(Task.status, func.count(Task.id))
-        .filter(Task.created_by == current_user.id)
-        .group_by(Task.status)
-        .all()
+    total = db.query(Task).filter(Task.created_by == current_user.id).count()
+    active = (
+        db.query(Task)
+        .filter(Task.created_by == current_user.id, Task.status == "active")
+        .count()
     )
-    by_priority = dict(
-        db.query(Task.priority, func.count(Task.id))
-        .filter(Task.created_by == current_user.id)
-        .group_by(Task.priority)
-        .all()
+    completed = (
+        db.query(Task)
+        .filter(Task.created_by == current_user.id, Task.status == "completed")
+        .count()
     )
-    return TaskStats(total=total, by_status=by_status, by_priority=by_priority)
+    return TaskStats(total=total, active=active, completed=completed)
 
 
 @router.get("/{task_id}", response_model=TaskOut)
@@ -89,20 +74,31 @@ def get_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return find_owned_task(task_id, current_user, db)
+    task = db.query(Task).filter(Task.id == task_id).first()
+    if not task:
+        raise HTTPException(404, "Task not found")
+    if task.created_by != current_user.id:
+        raise HTTPException(403, "Not your task")
+    return task
 
 
-@router.patch("/{task_id}", response_model=TaskOut)
-def update_task(
+@router.put("/{task_id}", response_model=TaskOut)
+def replace_task(
     task_id: int,
     payload: TaskUpdate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    task = find_owned_task(task_id, current_user, db)
-    # Only change the fields the client sent.
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(task, field, value)
+    task = db.query(Task).filter(Task.id == task_id).first()
+    if not task:
+        raise HTTPException(404, "Task not found")
+    if task.created_by != current_user.id:
+        raise HTTPException(403, "Not your task")
+    task.title = payload.title
+    task.description = payload.description
+    task.status = payload.status
+    task.priority = payload.priority
+    task.due_date = payload.due_date
     db.commit()
     db.refresh(task)
     return task
@@ -114,7 +110,11 @@ def delete_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    task = find_owned_task(task_id, current_user, db)
+    task = db.query(Task).filter(Task.id == task_id).first()
+    if not task:
+        raise HTTPException(404, "Task not found")
+    if task.created_by != current_user.id:
+        raise HTTPException(403, "Not your task")
     db.delete(task)
     db.commit()
     return None
