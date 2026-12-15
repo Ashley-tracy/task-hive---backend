@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+# app/utils/security.py
+# Reads the Bearer token and returns the logged-in User.
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -11,6 +12,7 @@ bearer_scheme = HTTPBearer()
 
 
 def decode_token(token: str) -> int:
+    """Decode a JWT and return the user id stored in "sub"."""
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
         return int(payload.get("sub"))
@@ -26,6 +28,7 @@ def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
+    """FastAPI dependency: return the User for the request token."""
     user_id = decode_token(credentials.credentials)
     user = db.query(User).filter(User.id == user_id).first()
     if not user:

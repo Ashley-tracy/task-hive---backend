@@ -1,3 +1,5 @@
+# app/schemas/task.py
+# Shapes for request bodies and responses of the /tasks routes.
 from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, Field

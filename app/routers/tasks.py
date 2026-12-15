@@ -1,3 +1,5 @@
+# app/routers/tasks.py
+# Task CRUD, search/filter, and stats. Every route needs a valid token.
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -8,6 +10,16 @@ from app.models.task import Task
 from app.schemas.task import TaskCreate, TaskUpdate, TaskOut, TaskStats
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
+
+
+def find_owned_task(task_id: int, user: User, db: Session) -> Task:
+    """Load a task and check that the current user owns it."""
+    task = db.query(Task).filter(Task.id == task_id).first()
+    if not task:
+        raise HTTPException(404, "Task not found")
+    if task.created_by != user.id:
+        raise HTTPException(403, "Not your task")
+    return task
 
 
 @router.post("", response_model=TaskOut, status_code=201)
@@ -32,6 +44,7 @@ def create_task(
 
 @router.get("", response_model=list[TaskOut])
 def list_tasks(
+    # Query params filter the list. "search" matches the title, any case.
     status: str | None = Query(None),
     priority: str | None = Query(None),
     search: str | None = Query(None),
@@ -76,12 +89,7 @@ def get_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    task = db.query(Task).filter(Task.id == task_id).first()
-    if not task:
-        raise HTTPException(404, "Task not found")
-    if task.created_by != current_user.id:
-        raise HTTPException(403, "Not your task")
-    return task
+    return find_owned_task(task_id, current_user, db)
 
 
 @router.patch("/{task_id}", response_model=TaskOut)
@@ -91,11 +99,8 @@ def update_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    task = db.query(Task).filter(Task.id == task_id).first()
-    if not task:
-        raise HTTPException(404, "Task not found")
-    if task.created_by != current_user.id:
-        raise HTTPException(403, "Not your task")
+    task = find_owned_task(task_id, current_user, db)
+    # Only change the fields the client sent.
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(task, field, value)
     db.commit()
@@ -109,11 +114,7 @@ def delete_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    task = db.query(Task).filter(Task.id == task_id).first()
-    if not task:
-        raise HTTPException(404, "Task not found")
-    if task.created_by != current_user.id:
-        raise HTTPException(403, "Not your task")
+    task = find_owned_task(task_id, current_user, db)
     db.delete(task)
     db.commit()
     return None
