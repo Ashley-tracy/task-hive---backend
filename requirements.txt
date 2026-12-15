@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+alembic
+pyjwt
+pwdlib[argon2]
+pydantic-settings
+python-multipart
+email-validator
