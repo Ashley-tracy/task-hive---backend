@@ -10,4 +10,4 @@ email-validator
 pytest
 pytest-cov
 httpx
-google-auth
+google-auth[requests]
