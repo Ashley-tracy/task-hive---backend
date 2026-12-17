@@ -1,12 +1,16 @@
 from datetime import datetime, timedelta, timezone
+import secrets
+
 import jwt
+from google.oauth2 import id_token as google_id_token
+from google.auth.transport import requests as google_requests
 from fastapi import APIRouter, Depends, HTTPException
 from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.config import settings
 from app.models.user import User
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse
+from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, GoogleLoginRequest
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 password_hash = PasswordHash.recommended()
@@ -38,6 +42,34 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     return TokenResponse(access_token=create_access_token(user.id))
 
 
-@router.get("/google")
-def google_auth():
-    return {"message": "Google OAuth endpoint — to be implemented by Waleed"}
+@router.post("/google", response_model=TokenResponse)
+def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
+    if not settings.google_client_id:
+        raise HTTPException(status_code=500, detail="Google login is not configured")
+    try:
+        info = google_id_token.verify_oauth2_token(
+            payload.id_token,
+            google_requests.Request(),
+            settings.google_client_id,
+            clock_skew_in_seconds=10,
+        )
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Invalid Google token")
+
+    if not info.get("email_verified"):
+        raise HTTPException(status_code=401, detail="Google email not verified")
+
+    email = info["email"]
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        user = User(
+            name=info.get("name") or email.split("@")[0],
+            email=email,
+            password_hash=password_hash.hash(secrets.token_urlsafe(32)),
+            avatar_url=info.get("picture"),
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+    return TokenResponse(access_token=create_access_token(user.id))
