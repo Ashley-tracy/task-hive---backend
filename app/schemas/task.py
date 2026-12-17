@@ -7,16 +7,28 @@ Priority = Literal["low", "medium", "high", "urgent"]
 
 
 class TaskCreate(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
-    description: str | None = None
+    title: str = Field(min_length=1, max_length=200, examples=["Buy groceries"])
+    description: str | None = Field(default=None, examples=["Milk, eggs, bread"])
     status: Status = "active"
     priority: Priority = "medium"
     due_date: datetime | None = None
 
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "title": "Buy groceries",
+                    "description": "Milk, eggs, bread",
+                    "status": "active",
+                    "priority": "high",
+                }
+            ]
+        }
+    }
+
 
 class TaskUpdate(BaseModel):
-    """Full replacement body for PUT /tasks/{id}."""
-    title: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=200, examples=["Buy groceries"])
     description: str | None = None
     status: Status = "active"
     priority: Priority = "medium"
@@ -42,3 +54,9 @@ class TaskStats(BaseModel):
     total: int
     active: int
     completed: int
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [{"total": 10, "active": 7, "completed": 3}]
+        }
+    }

@@ -24,3 +24,8 @@ app.include_router(tasks.router)
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/")
+def root():
+    return {"message": "TaskHive API is running", "docs": "/docs"}

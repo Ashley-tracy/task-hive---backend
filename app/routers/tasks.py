@@ -10,7 +10,19 @@ from app.schemas.task import TaskCreate, TaskUpdate, TaskOut, TaskStats
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 
-@router.post("", response_model=TaskOut, status_code=201)
+@router.post(
+    "",
+    response_model=TaskOut,
+    status_code=201,
+    summary="Create a task",
+    description="Creates a new task owned by the authenticated user. Defaults to status='active' and priority='medium'.",
+    responses={
+        201: {"description": "Task created"},
+        401: {"description": "Missing or invalid token"},
+        403: {"description": "Not authorized"},
+        422: {"description": "Validation error (missing title, invalid status/priority, etc.)"},
+    },
+)
 def create_task(
     payload: TaskCreate,
     db: Session = Depends(get_db),
@@ -30,11 +42,20 @@ def create_task(
     return task
 
 
-@router.get("", response_model=list[TaskOut])
+@router.get(
+    "",
+    response_model=list[TaskOut],
+    summary="List tasks",
+    description="Returns the authenticated user's tasks, newest first. Supports filtering by status and priority, and full-text search on title and description.",
+    responses={
+        200: {"description": "List of tasks"},
+        401: {"description": "Missing or invalid token"},
+    },
+)
 def list_tasks(
-    status: str | None = Query(None, description="Filter by status: active | completed"),
-    search: str | None = Query(None, description="Search in title and description"),
-    priority: str | None = Query(None, description="Filter by priority"),
+    status: str | None = Query(None, description="Filter by status: 'active' or 'completed'"),
+    search: str | None = Query(None, description="Search term matched against title and description"),
+    priority: str | None = Query(None, description="Filter by priority: 'low' | 'medium' | 'high' | 'urgent'"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -49,7 +70,16 @@ def list_tasks(
     return q.order_by(Task.created_at.desc()).all()
 
 
-@router.get("/stats", response_model=TaskStats)
+@router.get(
+    "/stats",
+    response_model=TaskStats,
+    summary="Task statistics",
+    description="Returns counts of the authenticated user's tasks: total, active, and completed.",
+    responses={
+        200: {"description": "Statistics object"},
+        401: {"description": "Missing or invalid token"},
+    },
+)
 def task_stats(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -68,7 +98,18 @@ def task_stats(
     return TaskStats(total=total, active=active, completed=completed)
 
 
-@router.get("/{task_id}", response_model=TaskOut)
+@router.get(
+    "/{task_id}",
+    response_model=TaskOut,
+    summary="Get a task by ID",
+    description="Returns a single task by ID. Only the task's owner can view it.",
+    responses={
+        200: {"description": "Task found"},
+        401: {"description": "Missing or invalid token"},
+        403: {"description": "You are not the owner of this task"},
+        404: {"description": "Task not found"},
+    },
+)
 def get_task(
     task_id: int,
     db: Session = Depends(get_db),
@@ -82,7 +123,19 @@ def get_task(
     return task
 
 
-@router.put("/{task_id}", response_model=TaskOut)
+@router.put(
+    "/{task_id}",
+    response_model=TaskOut,
+    summary="Replace a task",
+    description="Full replacement update. All fields in the request body replace the existing task's fields. Owner only.",
+    responses={
+        200: {"description": "Task updated"},
+        401: {"description": "Missing or invalid token"},
+        403: {"description": "You are not the owner of this task"},
+        404: {"description": "Task not found"},
+        422: {"description": "Validation error"},
+    },
+)
 def replace_task(
     task_id: int,
     payload: TaskUpdate,
@@ -104,7 +157,18 @@ def replace_task(
     return task
 
 
-@router.delete("/{task_id}", status_code=204)
+@router.delete(
+    "/{task_id}",
+    status_code=204,
+    summary="Delete a task",
+    description="Permanently delete a task. Owner only. Returns 204 on success with no body.",
+    responses={
+        204: {"description": "Task deleted successfully"},
+        401: {"description": "Missing or invalid token"},
+        403: {"description": "You are not the owner of this task"},
+        404: {"description": "Task not found"},
+    },
+)
 def delete_task(
     task_id: int,
     db: Session = Depends(get_db),
