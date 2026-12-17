@@ -4,9 +4,14 @@ from app.routers import auth, tasks
 
 app = FastAPI(title="Tasky API", version="0.1.0")
 
+origins = [
+    "http://localhost:5173",
+    "https://ashley-tracy.github.io",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
