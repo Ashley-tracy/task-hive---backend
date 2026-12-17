@@ -13,3 +13,5 @@ htmlcov/
 .idea/
 *.swp
 .DS_Store
+.venv
+.env
