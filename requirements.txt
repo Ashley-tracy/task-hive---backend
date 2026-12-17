@@ -10,3 +10,6 @@ email-validator
 pytest
 pytest-cov
 httpx
+google-auth==2.63.7
+python-dotenv==1.2.4
+requests==2.34.2
