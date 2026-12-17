@@ -11,7 +11,8 @@ class LoginRequest(BaseModel):
     email: EmailStr = Field(examples=["jane@example.com"])
     password: str = Field(examples=["secret123"])
 
-
+class GoogleAuthRequest(BaseModel):
+    credential: str
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
