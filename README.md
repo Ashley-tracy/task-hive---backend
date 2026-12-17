@@ -16,14 +16,14 @@ FastAPI · SQLAlchemy · PostgreSQL · JWT · Google OAuth
 
 ## ERD
 
-**Interactive diagram:** [View on dbdiagram.io](https://dbdiagram.io/d/tasky-6b1fd01a3a52237d2bdaa235)
+**Interactive diagram:** <PASTE THE DBDIAGRAM LINK HERE>
 
-![Entity Relationship Diagram](./docs/erd.png)
+![ERD](./docs/erd.png)
 
 ### Relationships
 
-- **User 1 — * Task** (`Task.created_by`) — every task belongs to exactly one creator.
-- **User 1 — * Task** (`Task.assignee_id`, optional) — a task may optionally be assigned to a user.
+- **User 1 — * Task** (via `Task.created_by`) — every task belongs to exactly one creator.
+- **User 1 — * Task** (via `Task.assignee_id`, optional) — a task may optionally be assigned to a user.
 
 ### Constraints
 
@@ -35,11 +35,30 @@ FastAPI · SQLAlchemy · PostgreSQL · JWT · Google OAuth
 - `tasks.created_by` — not null, FK to `users.id`
 - `tasks.assignee_id` — nullable, FK to `users.id`
 
-### Team
 
-| Name | Role |
-|---|---|
-| Ashley Tracy | Scrum Master + Integration |
-| Victor Wamalwa | Backend Lead |
-| Waleed Abdi | DevOps + Auth + Testing |
-| Morris Makau | Frontend Lead |
+## Team
+- Ashley Tracy — Scrum Master + Integration
+- Victor Wamalwa — Backend Lead
+- Waleed Abdi — DevOps + Auth + Testing
+- Morris Makau — Frontend Lead
+
+markdown
+## Frontend Integration
+
+The frontend lives in a separate repository:
+- *Frontend Repo:* https://github.com/Ashley-tracy/task-hive-frontend
+- *Deployed Frontend:* https://task-hive-frontend-seven.vercel.app
+
+### API Connection
+- Set VITE_API_URL=https://task-hive-backend-6x92.onrender.com in the frontend .env
+- All protected routes require Authorization: Bearer <token>
+- CORS is configured to allow the Vercel frontend origin
+### Main Endpoints Used by Frontend
+- POST /auth/register — create account
+- POST /auth/login — login
+- POST /auth/google — Google social login
+- GET /tasks — list tasks (supports ?search=&status=)
+- POST /tasks — create task
+- PUT /tasks/{id} — update task
+- DELETE /tasks/{id} — delete task
+- GET /tasks/stats — active/completed counts
