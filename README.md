@@ -16,14 +16,14 @@ FastAPI · SQLAlchemy · PostgreSQL · JWT · Google OAuth
 
 ## ERD
 
-**Interactive diagram:** <PASTE THE DBDIAGRAM LINK HERE>
+**Interactive diagram:** [View on dbdiagram.io](https://dbdiagram.io/d/tasky-6b1fd01a3a52237d2bdaa235)
 
-![ERD](./docs/erd.png)
+![Entity Relationship Diagram](./docs/erd.png)
 
 ### Relationships
 
-- **User 1 — * Task** (via `Task.created_by`) — every task belongs to exactly one creator.
-- **User 1 — * Task** (via `Task.assignee_id`, optional) — a task may optionally be assigned to a user.
+- **User 1 — * Task** (`Task.created_by`) — every task belongs to exactly one creator.
+- **User 1 — * Task** (`Task.assignee_id`, optional) — a task may optionally be assigned to a user.
 
 ### Constraints
 
@@ -35,9 +35,11 @@ FastAPI · SQLAlchemy · PostgreSQL · JWT · Google OAuth
 - `tasks.created_by` — not null, FK to `users.id`
 - `tasks.assignee_id` — nullable, FK to `users.id`
 
+### Team
 
-## Team
-- Ashley Tracy — Scrum Master + Integration
-- Victor Wamalwa — Backend Lead
-- Waleed Abdi — DevOps + Auth + Testing
-- Morris Makau — Frontend Lead
+| Name | Role |
+|---|---|
+| Ashley Tracy | Scrum Master + Integration |
+| Victor Wamalwa | Backend Lead |
+| Waleed Abdi | DevOps + Auth + Testing |
+| Morris Makau | Frontend Lead |
