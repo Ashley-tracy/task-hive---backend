@@ -1,16 +1,22 @@
-from datetime import datetime, timedelta, timezone
 import secrets
+from datetime import datetime, timedelta, timezone
 
 import jwt
-from google.oauth2 import id_token as google_id_token
-from google.auth.transport import requests as google_requests
 from fastapi import APIRouter, Depends, HTTPException
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
 from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.config import settings
+from app.database import get_db
 from app.models.user import User
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, GoogleLoginRequest
+from app.schemas.auth import (
+    GoogleLoginRequest,
+    LoginRequest,
+    RegisterRequest,
+    TokenResponse,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 password_hash = PasswordHash.recommended()
@@ -27,7 +33,11 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.email == payload.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
-    user = User(name=payload.name, email=payload.email, password_hash=password_hash.hash(payload.password))
+    user = User(
+        name=payload.name,
+        email=payload.email,
+        password_hash=password_hash.hash(payload.password),
+    )
     db.add(user)
     db.commit()
     db.refresh(user)
@@ -42,7 +52,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     return TokenResponse(access_token=create_access_token(user.id))
 
 
-@router.post("/google", response_model=TokenResponse)
+@router.post("/google", response_model=TokenResponse, summary="Log in with Google")
 def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
     if not settings.google_client_id:
         raise HTTPException(status_code=500, detail="Google login is not configured")
