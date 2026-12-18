@@ -7,9 +7,5 @@ pwdlib[argon2]
 pydantic-settings
 python-multipart
 email-validator
-pytest
-pytest-cov
-httpx
 google-auth[requests]
-psycopg2-binary
 psycopg[binary]
