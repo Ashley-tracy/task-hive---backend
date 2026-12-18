@@ -11,3 +11,4 @@ pytest
 pytest-cov
 httpx
 google-auth[requests]
+psycopg2-binary
