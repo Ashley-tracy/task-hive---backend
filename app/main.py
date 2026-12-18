@@ -1,7 +1,5 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from app.routers import auth, tasks
-
+from app.database import Base, engine
+from app import models
 app = FastAPI(title="Tasky API", version="0.1.0")
 
 app.add_middleware(
@@ -19,7 +17,9 @@ app.include_router(tasks.router)
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
+@app.on_event("startup")
+def create_tables():
+    Base.metadata.create_all(bind=engine)
 
 @app.get("/")
 def root():
