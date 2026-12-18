@@ -1,5 +1,9 @@
 
+from datetime import datetime
+
 import pytest
+
+from app.models.task import Task
 
 
 def create_task(client, headers, **overrides):
@@ -140,6 +144,22 @@ def test_task_stats(client, auth_headers):
     assert response.json() == {"total": 3, "active": 1, "completed": 2}
 
 
+def test_list_tasks_order_is_stable_for_same_second(client, auth_headers, db):
+    create_task(client, auth_headers, title="First")
+    create_task(client, auth_headers, title="Second")
+    create_task(client, auth_headers, title="Third")
+
+    # Put all tasks in the same second to test the id tie-breaker.
+    same_time = datetime(2026, 1, 1, 12, 0, 0)
+    db.query(Task).update({"created_at": same_time})
+    db.commit()
+
+    response = client.get("/tasks", headers=auth_headers)
+    assert response.status_code == 200
+    titles = [task["title"] for task in response.json()]
+    assert titles == ["Third", "Second", "First"]
+
+
 def test_get_task_success(client, auth_headers):
     task = create_task(client, auth_headers, title="Find me")
     response = client.get(f"/tasks/{task['id']}", headers=auth_headers)
@@ -211,6 +231,22 @@ def test_update_task_validation(client, auth_headers):
     task = create_task(client, auth_headers, title="Valid")
     response = client.put(
         f"/tasks/{task['id']}", json={"title": ""}, headers=auth_headers
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"title": None},
+        {"title": "Valid", "status": None},
+        {"title": "Valid", "priority": None},
+    ],
+)
+def test_update_task_rejects_null_values(client, auth_headers, payload):
+    task = create_task(client, auth_headers, title="Valid")
+    response = client.put(
+        f"/tasks/{task['id']}", json=payload, headers=auth_headers
     )
     assert response.status_code == 422
 
