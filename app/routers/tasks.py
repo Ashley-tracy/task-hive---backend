@@ -67,7 +67,7 @@ def list_tasks(
     if search:
         pattern = f"%{search}%"
         q = q.filter(Task.title.ilike(pattern) | Task.description.ilike(pattern))
-    return q.order_by(Task.created_at.desc()).all()
+    return q.order_by(Task.created_at.desc(), Task.id.desc()).all()
 
 
 @router.get(
