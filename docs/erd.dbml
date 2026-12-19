@@ -1,0 +1,28 @@
+// TaskHive database schema.
+// Paste this into https://dbdiagram.io/d to render the ERD, then export it as docs/erd.png.
+
+Table users {
+  id            integer      [pk, increment]
+  name          varchar(100) [not null]
+  email         varchar(255) [not null, unique]
+  password_hash varchar(255) [not null]
+  auth_provider varchar(20)  [not null, default: 'local', note: '"local" | "google"']
+  avatar_url    varchar(500)
+  created_at    timestamptz  [default: `now()`]
+}
+
+Table tasks {
+  id          integer      [pk, increment]
+  title       varchar(200) [not null]
+  description text
+  status      varchar(20)  [default: 'active', note: '"active" | "completed"']
+  priority    varchar(20)  [default: 'medium', note: '"low" | "medium" | "high" | "urgent"']
+  assignee_id integer      [note: 'optional: user the task is assigned to']
+  created_by  integer      [not null, note: 'owner / creator of the task']
+  due_date    timestamptz
+  created_at  timestamptz  [default: `now()`]
+  updated_at  timestamptz
+}
+
+Ref: tasks.created_by > users.id
+Ref: tasks.assignee_id > users.id
